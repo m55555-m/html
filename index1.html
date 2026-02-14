@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <title>彩虹爱心 · 情人节快乐</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(135deg, #9480a2, #90274b);
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      overflow: hidden;
+      position: relative;
+      color: white;
+    }
+
+    .heart {
+      position: relative;
+      width: 120px;
+      height: 108px;
+      animation: heartbeat 1.4s infinite ease-in-out;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      z-index: 10;
+    }
+
+    .heart::before,
+    .heart::after {
+      content: "";
+      position: absolute;
+      width: 120px;
+      height: 108px;
+      background: #ff6b9d;
+      border-radius: 60px 60px 0 0;
+      transition: all 0.3s ease;
+    }
+
+    .heart::before {
+      transform: rotate(-45deg);
+      top: 0;
+      left: 0;
+    }
+
+    .heart::after {
+      transform: rotate(45deg);
+      top: 0;
+      right: 0;
+    }
+
+    .heart:hover::before,
+    .heart:hover::after {
+      background: #ff00cc;
+      box-shadow: 0 0 20px #ff00cc, 0 0 40px #ff00ff;
+    }
+
+    .heart:hover {
+      animation: heartbeat 0.6s infinite ease-in-out;
+    }
+
+    .heart.clicking {
+      animation: none;
+      transform: scale(0.9);
+    }
+
+    #message {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: white;
+      color: #ff00cc;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-weight: bold;
+      font-size: 20px;
+      box-shadow: 0 0 20px rgba(255, 0, 204, 0.7);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 20;
+    }
+
+    #message.show {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+
+    .mini-heart {
+      position: absolute;
+      width: 20px;
+      height: 18px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    @keyframes flyOut {
+      0% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--tx), var(--ty)) rotate(360deg) scale(0);
+        opacity: 0;
+      }
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.25); }
+    }
+
+    /* 署名样式 */
+    #credit {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.6);
+      text-align: center;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="heart" id="loveHeart"></div>
+  <div id="message">Be My Valentine! 💖Everyone</div>
+  <div id="credit">轻音乐由 Web Audio 合成 · 致敬所有浪漫的心</div>
+
+  <script>
+    const heart = document.getElementById('loveHeart');
+    const message = document.getElementById('message');
+    const container = document.body;
+
+    const rainbowColors = [
+      '#ff4d4d', '#ff9933', '#ffff4d', '#66ff66',
+      '#4da6ff', '#cc66ff', '#ff66cc', '#66ffff'
+    ];
+
+    function getRandomColor() {
+      return rainbowColors[Math.floor(Math.random() * rainbowColors.length)];
+    }
+
+    function createMiniHeart(x, y) {
+      const mini = document.createElement('div');
+      mini.className = 'mini-heart';
+      const color = getRandomColor();
+      
+      mini.innerHTML = `
+        <div style="position:absolute;width:20px;height:18px;background:${color};border-radius:10px 10px 0 0;transform:rotate(-45deg);top:0;left:0;box-shadow:0 0 8px ${color};"></div>
+        <div style="position:absolute;width:20px;height:18px;background:${color};border-radius:10px 10px 0 0;transform:rotate(45deg);top:0;right:0;box-shadow:0 0 8px ${color};"></div>
+      `;
+      
+      mini.style.left = (x - 10) + 'px';
+      mini.style.top = (y - 9) + 'px';
+      container.appendChild(mini);
+
+      const tx = (Math.random() - 0.5) * 300;
+      const ty = (Math.random() - 0.7) * 200 - 50;
+      mini.style.setProperty('--tx', tx + 'px');
+      mini.style.setProperty('--ty', ty + 'px');
+
+      setTimeout(() => {
+        mini.style.animation = 'flyOut 1.2s forwards';
+      }, 10);
+
+      setTimeout(() => {
+        mini.remove();
+      }, 1200);
+    }
+
+    // === 轻音乐合成器（Web Audio API）===
+    let audioContext, isMusicPlaying = false;
+
+    function playSoftPiano() {
+      if (isMusicPlaying) return;
+      try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        isMusicPlaying = true;
+
+        // C大调温柔和弦：C4 (261.63Hz), E4 (329.63Hz), G4 (392.00Hz)
+        const notes = [261.63, 329.63, 392.00];
+        const duration = 2.5; // 音符持续时间
+
+        notes.forEach((freq, i) => {
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+
+          oscillator.type = 'sine'; // 正弦波 = 最纯净、最抒情的音色
+          oscillator.frequency.value = freq;
+          gainNode.gain.setValueAtTime(0.12, audioContext.currentTime); // 轻柔音量
+          gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+
+          // 微延迟启动，营造“琶音”效果
+          oscillator.start(audioContext.currentTime + i * 0.15);
+          oscillator.stop(audioContext.currentTime + duration);
+        });
+
+        // 3秒后自动重复（形成循环）
+        setTimeout(() => {
+          isMusicPlaying = false;
+          if (window.musicShouldContinue) playSoftPiano();
+        }, 3000);
+      } catch (e) {
+        console.warn("Web Audio 播放失败，但动画仍可运行");
+      }
+    }
+
+    // === 点击事件 ===
+    heart.addEventListener('click', (e) => {
+      // 首次点击：播放轻音乐
+      if (!window.musicPlayed) {
+        window.musicShouldContinue = true;
+        playSoftPiano();
+        window.musicPlayed = true;
+      }
+
+      // 心跳动画
+      heart.classList.add('clicking');
+      setTimeout(() => heart.classList.remove('clicking'), 200);
+
+      // 弹出文字
+      message.classList.remove('show');
+      void message.offsetWidth; // 触发重排
+      message.classList.add('show');
+      setTimeout(() => message.classList.remove('show'), 2000);
+
+      // 生成彩虹小爱心
+      const rect = heart.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      for (let i = 0; i < 8; i++) {
+        setTimeout(() => {
+          createMiniHeart(centerX, centerY);
+        }, i * 60);
+      }
+    });
+  </script>
+</body>
+</html>
